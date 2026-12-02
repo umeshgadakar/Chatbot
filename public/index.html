@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090c12" />
+  <title>Terra AI — Your smart study companion</title>
+
+  <!-- Fonts: Outfit (headings) + Figtree (text). The CSS keeps a system-font fallback. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Mobile backdrop when sidebar is open -->
+    <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <!-- SIDEBAR: Chat History -->
+    <aside id="sidebar" class="sidebar" aria-label="Chat history">
+      <div class="sidebar-header">
+        <button id="newChatBtn" class="btn btn-outline btn-full" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path>
+          </svg>
+          <span>New chat</span>
+        </button>
+        <button id="closeSidebarBtn" class="icon-btn mobile-only" type="button" aria-label="Close sidebar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="sidebar-search">
+        <label class="sr-only" for="historySearch">Search chats</label>
+        <input id="historySearch" class="sidebar-search-input" type="search" placeholder="Search chats" autocomplete="off" />
+        <svg class="sidebar-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+      </div>
+
+      <div id="historyList" class="history-list" role="list">
+        <!-- Grouped history items injected by app.js -->
+      </div>
+
+      <div class="sidebar-footer">
+        <p class="sidebar-note">Terra AI</p>
+      </div>
+    </aside>
+
+    <!-- MAIN CHAT AREA -->
+    <div class="main-panel">
+      <!-- Soft grid + glow behind everything (purely visual) -->
+      <div class="ambient" aria-hidden="true"></div>
+
+      <!-- HEADER -->
+      <header class="app-header">
+        <div class="header-left">
+          <button id="openSidebarBtn" class="icon-btn mobile-only" type="button" aria-label="Open chat history">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+
+          <!-- Terra AI Logo + Title + Tagline -->
+          <div class="brand">
+            <div class="brand-logo" aria-hidden="true">
+              <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+                <rect width="32" height="32" rx="9" fill="url(#terraGrad)" />
+                <path d="M9.5 21.5C9.5 14.8 14 10.5 22.5 10.5C22.5 18 18 22.5 11 22.5" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M9.5 22.5L16.5 15.5" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" />
+                <defs>
+                  <linearGradient id="terraGrad" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#1F4FD8" />
+                    <stop offset="1" stop-color="#3B7BFF" />
+                  </linearGradient>
+                </defs>
+              </svg>
+            </div>
+            <div class="brand-text">
+              <h1 class="brand-name">Terra AI</h1>
+              <p class="brand-tagline">Your smart study companion</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Header Controls -->
+        <div class="header-actions">
+          <!-- Share conversation -->
+          <button id="shareBtn" class="icon-btn" type="button" title="Share conversation" aria-label="Share conversation">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="18" cy="5" r="3"></circle>
+              <circle cx="6" cy="12" r="3"></circle>
+              <circle cx="18" cy="19" r="3"></circle>
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+            </svg>
+          </button>
+
+          <!-- More options: read aloud, download, clear -->
+          <div class="menu-wrap">
+            <button id="moreBtn" class="icon-btn" type="button" title="More options" aria-label="More options" aria-haspopup="menu" aria-expanded="false">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <circle cx="5" cy="12" r="1.8"></circle>
+                <circle cx="12" cy="12" r="1.8"></circle>
+                <circle cx="19" cy="12" r="1.8"></circle>
+              </svg>
+            </button>
+
+            <div id="moreMenu" class="popover-menu popover-down hidden" role="menu">
+              <button id="ttsToggleBtn" class="menu-item" type="button" role="menuitem" title="Read replies aloud (Off)" aria-pressed="false">
+                <span class="menu-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <path id="ttsWave" d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14" opacity="0.35"></path>
+                  </svg>
+                </span>
+                <span class="menu-text">
+                  <span class="menu-title">Read replies aloud</span>
+                  <span id="ttsStatus" class="menu-sub">Off</span>
+                </span>
+              </button>
+
+              <button id="downloadBtn" class="menu-item" type="button" role="menuitem">
+                <span class="menu-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                  </svg>
+                </span>
+                <span class="menu-text">
+                  <span class="menu-title">Download as text</span>
+                  <span class="menu-sub">Save this chat as a .txt file</span>
+                </span>
+              </button>
+
+              <button id="clearBtn" class="menu-item menu-item-danger" type="button" role="menuitem">
+                <span class="menu-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                    <path d="M10 11v6"></path>
+                    <path d="M14 11v6"></path>
+                    <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+                  </svg>
+                </span>
+                <span class="menu-text">
+                  <span class="menu-title">Clear conversation</span>
+                  <span class="menu-sub">Remove all messages in this chat</span>
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Light / Dark Theme Toggle -->
+          <button id="themeToggleBtn" class="icon-btn" type="button" title="Toggle dark/light mode" aria-label="Toggle color theme">
+            <svg id="sunIcon" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="5"></circle>
+              <line x1="12" y1="1" x2="12" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="23"></line>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+              <line x1="1" y1="12" x2="3" y2="12"></line>
+              <line x1="21" y1="12" x2="23" y2="12"></line>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+            <svg id="moonIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- CONVERSATION VIEWPORT -->
+      <main id="chatContainer" class="chat-container" aria-live="polite">
+        <!-- Welcome Screen (shown when the active chat has no user messages) -->
+        <section id="welcomeSection" class="welcome-card">
+          <div class="orb" aria-hidden="true"></div>
+          <h2>Welcome to <span class="gradient-text">Terra AI</span></h2>
+          <p>
+            Ask anything, or add photos and files and I'll answer from them.
+          </p>
+
+          <div class="suggestion-grid" id="suggestionChips">
+            <button class="chip-btn" type="button" data-prompt="Explain this topic step by step with a simple example: ">
+              <span class="chip-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 18h6"></path>
+                  <path d="M10 21h4"></path>
+                  <path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"></path>
+                </svg>
+              </span>
+              <span class="chip-body">
+                <span class="chip-title">Explain a topic</span>
+                <span class="chip-sub">Clear steps and simple examples</span>
+              </span>
+            </button>
+
+            <button class="chip-btn" type="button" data-prompt="Summarise the attached files or photos and list the key points. My question about them: ">
+              <span class="chip-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path>
+                  <path d="M14 3v5h5"></path>
+                  <path d="M9 13h6"></path>
+                  <path d="M9 17h4"></path>
+                </svg>
+              </span>
+              <span class="chip-body">
+                <span class="chip-title">Analyse files</span>
+                <span class="chip-sub">Ask about photos, PDFs and notes</span>
+              </span>
+            </button>
+
+            <button class="chip-btn" type="button" data-prompt="Create a realistic plan for me. Here is my goal and the time I have: ">
+              <span class="chip-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="5" width="18" height="16" rx="3"></rect>
+                  <path d="M3 10h18"></path>
+                  <path d="M8 3v4"></path>
+                  <path d="M16 3v4"></path>
+                </svg>
+              </span>
+              <span class="chip-body">
+                <span class="chip-title">Make a plan</span>
+                <span class="chip-sub">A schedule that fits your time</span>
+              </span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Dynamic messages rendered here -->
+        <div id="messagesList" class="messages-list"></div>
+      </main>
+
+      <!-- COMPOSER / INPUT BAR -->
+      <footer class="composer-wrapper">
+        <!-- Appears when you scroll up; jumps back to the latest message -->
+        <button id="scrollDownBtn" class="scroll-down-btn hidden" type="button" title="Scroll to latest message" aria-label="Scroll to latest message">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <polyline points="19 12 12 19 5 12"></polyline>
+          </svg>
+        </button>
+
+        <div id="voiceStatus" class="voice-status hidden" role="status">
+          <span class="pulse-dot"></span>
+          <span id="voiceStatusText">Listening...</span>
+        </div>
+
+        <form id="chatForm" class="composer" novalidate>
+          <!-- Previews of the photos/files about to be sent (filled by app.js) -->
+          <div id="attachmentPreview" class="attachment-preview hidden" aria-live="polite"></div>
+
+          <textarea
+            id="messageInput"
+            class="message-input"
+            rows="1"
+            placeholder="Ask Terra AI anything..."
+            aria-label="Message Terra AI"
+          ></textarea>
+
+          <div class="composer-bar">
+            <div class="composer-tools">
+              <!-- One "+" button: upload files or take a picture -->
+              <div class="menu-wrap">
+                <button id="plusBtn" class="tool-btn" type="button" title="Add files or photos" aria-label="Add files or photos" aria-haspopup="menu" aria-expanded="false">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                  </svg>
+                </button>
+
+                <div id="plusMenu" class="popover-menu popover-up hidden" role="menu">
+                  <button id="uploadMenuItem" class="menu-item" type="button" role="menuitem">
+                    <span class="menu-icon">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
+                      </svg>
+                    </span>
+                    <span class="menu-text">
+                      <span class="menu-title">Upload files</span>
+                      <span class="menu-sub">Photos, PDFs and text files</span>
+                    </span>
+                  </button>
+
+                  <button id="cameraMenuItem" class="menu-item" type="button" role="menuitem">
+                    <span class="menu-icon">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                        <circle cx="12" cy="13" r="4"></circle>
+                      </svg>
+                    </span>
+                    <span class="menu-text">
+                      <span class="menu-title">Take a picture</span>
+                      <span class="menu-sub">Use your camera</span>
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              <button id="micBtn" class="tool-btn mic-btn" type="button" title="Voice input" aria-label="Start voice input">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                  <line x1="12" y1="19" x2="12" y2="23"></line>
+                  <line x1="8" y1="23" x2="16" y2="23"></line>
+                </svg>
+              </button>
+
+              <!-- Language selector (reply and voice language) -->
+              <label class="sr-only" for="languageSelect">Select language</label>
+              <select id="languageSelect" class="lang-select" title="Reply &amp; voice language">
+                <option value="English" data-bcp="en-IN">English</option>
+                <option value="Kannada" data-bcp="kn-IN">ಕನ್ನಡ (Kannada)</option>
+                <option value="Hindi" data-bcp="hi-IN">हिन्दी (Hindi)</option>
+                <option value="Telugu" data-bcp="te-IN">తెలుగు (Telugu)</option>
+                <option value="Tamil" data-bcp="ta-IN">தமிழ் (Tamil)</option>
+                <option value="Marathi" data-bcp="mr-IN">मराठी (Marathi)</option>
+              </select>
+            </div>
+
+            <button id="sendBtn" class="send-btn" type="submit" title="Send message" aria-label="Send message">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="22" y1="2" x2="11" y2="13"></line>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+              </svg>
+            </button>
+          </div>
+
+          <input id="fileInput" type="file" multiple accept="image/png,image/jpeg,image/webp,application/pdf,text/plain,.pdf,.txt" hidden />
+        </form>
+        <p class="disclaimer">
+          Terra AI can make mistakes. Double-check anything important.
+        </p>
+      </footer>
+    </div>
+  </div>
+
+  <!-- CONFIRMATION MODAL (Clear Conversation) -->
+  <div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <h3 id="modalTitle">Clear conversation?</h3>
+      <p id="modalDesc">This removes all messages in the current chat. You can start a new one right away.</p>
+      <div class="modal-actions">
+        <button id="cancelClearBtn" class="btn btn-ghost" type="button">Cancel</button>
+        <button id="confirmClearBtn" class="btn btn-danger" type="button">Clear chat</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SHARE MODAL -->
+  <div id="shareModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+    <div class="modal-card">
+      <h3 id="shareTitle">Share this conversation</h3>
+      <p>Only the text of the chat is shared. Attached photos and files are not included.</p>
+
+      <div class="share-grid">
+        <button id="shareCopyBtn" class="share-option" type="button">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+          </svg>
+          <span>Copy text</span>
+        </button>
+
+        <button id="shareNativeBtn" class="share-option hidden" type="button">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"></path>
+            <polyline points="16 6 12 2 8 6"></polyline>
+            <line x1="12" y1="2" x2="12" y2="15"></line>
+          </svg>
+          <span>Share via...</span>
+        </button>
+
+        <button id="shareWhatsAppBtn" class="share-option" type="button">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 20.5l1.7-5.4A8.4 8.4 0 1 1 21 11.5z"></path>
+          </svg>
+          <span>WhatsApp</span>
+        </button>
+
+        <button id="shareEmailBtn" class="share-option" type="button">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="4" width="20" height="16" rx="3"></rect>
+            <path d="M22 7l-10 7L2 7"></path>
+          </svg>
+          <span>Email</span>
+        </button>
+
+        <button id="shareDownloadBtn" class="share-option" type="button">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>Download .txt</span>
+        </button>
+      </div>
+
+      <div class="modal-actions">
+        <button id="closeShareBtn" class="btn btn-ghost" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CAMERA MODAL (Take a picture) -->
+  <div id="cameraModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="cameraTitle">
+    <div class="modal-card camera-card">
+      <h3 id="cameraTitle">Take a picture</h3>
+      <div class="camera-view">
+        <video id="cameraVideo" autoplay playsinline muted></video>
+      </div>
+      <div class="modal-actions camera-actions">
+        <button id="switchCameraBtn" class="btn btn-ghost hidden" type="button">Switch camera</button>
+        <button id="cancelCameraBtn" class="btn btn-ghost" type="button">Cancel</button>
+        <button id="captureBtn" class="btn btn-primary" type="button">Take picture</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

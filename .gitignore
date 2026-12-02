@@ -1,0 +1,27 @@
+# Secrets: your Gemini API key lives here, never upload it
+.env
+.env.*
+!.env.example
+
+# Dependencies (anyone can recreate them with `npm install`)
+node_modules/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor settings
+.vscode/
+.idea/
+
+# Build and temporary files
+dist/
+build/
+.cache/
+*.tmp
