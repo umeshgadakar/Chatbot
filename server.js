@@ -15,8 +15,8 @@ const path = require("path");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+const GROQ_API_KEY = process.env.GROQ_API_KEY;
+const GROQ_MODEL = process.env.GROQ_MODEL || "llama3-70b-8192";
 
 // Files travel as base64 inside the JSON body, so the limit must be larger
 // than the biggest allowed upload (12 MB of files becomes about 16 MB of base64).
@@ -140,10 +140,10 @@ function buildParts(msg, totals) {
  */
 app.post("/api/chat", async (req, res) => {
   try {
-    if (!GEMINI_API_KEY) {
+    if (!GROQ_API_KEY) {
       return res.status(500).json({
         error:
-          "Server configuration error: GEMINI_API_KEY is missing. Please add it to your .env file."
+          "Server configuration error: GROQ_API_KEY is missing. Please add it to your .env file."
       });
     }
 
@@ -201,17 +201,20 @@ app.post("/api/chat", async (req, res) => {
       `for recent news, rankings, prices or "latest" questions, say your information may not include the newest changes.\n\n` +
       `Selected UI language preference: ${language}.`;
 
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-      GEMINI_MODEL
-    )}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
+    const endpoint = `https://api.groq.com/openai/v1/chat/completions`;
 
     const apiResponse = await fetch(endpoint, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${GROQ_API_KEY}` },
       body: JSON.stringify({
-        systemInstruction: {
-          parts: [{ text: systemPrompt }]
-        },
+        model: GROQ_MODEL,
+        messages: [
+          { role: "system", content: systemPrompt },
+          ...recentMessages.map((msg) => ({
+            role: msg.role,
+            content: msg.parts.map((part) => part.text).join("")
+          }))
+        ],
         contents: recentMessages,
         generationConfig: {
           temperature: 0.6,

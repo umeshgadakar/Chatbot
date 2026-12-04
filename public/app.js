@@ -175,7 +175,7 @@
 
     // Keep the phone's browser bar in step with the theme
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", isDark ? "#090c12" : "#eef2fa");
+    if (meta) meta.setAttribute("content", isDark ? "#000000" : "#eef2fa");
   }
 
   function toggleTheme() {

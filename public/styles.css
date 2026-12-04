@@ -7,14 +7,14 @@
 
 :root {
   /* Surfaces: near-black with a slight navy tint */
-  --bg-app: #090c12;
-  --bg-surface: #0f131c;
-  --bg-sidebar: #0b0e15;
-  --bg-elevated: #161b27;
-  --bg-pill: #141925;
-  --bg-header: rgba(9, 12, 18, 0.72);
-  --bg-bot-bubble: #121722;
-  --bg-code: #070a10;
+  --bg-app: #000000;
+  --bg-surface: #0a0a0b;
+  --bg-sidebar: #050505;
+  --bg-elevated: #131314;
+  --bg-pill: #101011;
+  --bg-header: rgba(0, 0, 0, 0.6);
+  --bg-bot-bubble: #0d0d0e;
+  --bg-code: #060607;
 
   /* User bubble + primary buttons: dark blue */
   --bg-user-bubble: linear-gradient(135deg, #1e3fae 0%, #2a5bd7 100%);
@@ -23,9 +23,9 @@
   --text-on-accent: #ffffff;
 
   /* Text */
-  --text-primary: #e8ecf5;
-  --text-secondary: #9aa4b8;
-  --text-muted: #6b7488;
+  --text-primary: #f2f2f4;
+  --text-secondary: #a1a1aa;
+  --text-muted: #6e6e78;
   --text-code: #e2e8f5;
 
   /* Accent */
@@ -37,11 +37,11 @@
 
   /* Lines, glow, depth */
   --border-color: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(130, 170, 255, 0.35);
+  --border-strong: rgba(120, 165, 255, 0.45);
   --glow-1: rgba(0, 0, 0, 0);
-  --glow-2: rgba(60, 100, 255, 0.05);
+  --glow-2: rgba(0, 0, 0, 0);
   --grid-line: rgba(255, 255, 255, 0);
-  --shadow-md: 0 18px 50px rgba(0, 0, 0, 0.6);
+  --shadow-md: 0 18px 50px rgba(0, 0, 0, 0.8);
 
   /* Shape */
   --radius-sm: 10px;
@@ -358,7 +358,7 @@ input {
   justify-content: center;
   border: 2px dashed var(--accent-line);
   border-radius: 24px;
-  background: rgba(9, 12, 18, 0.75);
+  background: rgba(0, 0, 0, 0.78);
   color: var(--accent-text);
   font-family: var(--font-display);
   font-size: 1.2rem;
@@ -1283,7 +1283,7 @@ input {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(3, 5, 10, 0.65);
+  background: rgba(0, 0, 0, 0.65);
   backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
   display: flex;
@@ -1367,7 +1367,7 @@ input {
   position: relative;
   width: 100%;
   aspect-ratio: 4 / 3;
-  background: #05070c;
+  background: #050505;
   border-radius: 18px;
   overflow: hidden;
   margin-bottom: 16px;
@@ -1451,7 +1451,7 @@ input {
     display: block;
     position: fixed;
     inset: 0;
-    background: rgba(3, 5, 10, 0.6);
+    background: rgba(0, 0, 0, 0.6);
     z-index: 25;
   }
 
@@ -1631,4 +1631,129 @@ input {
     opacity: 1;
     transform: translateX(-50%) translateY(0);
   }
+}
+
+/* ==========================================================================
+   Black aesthetic polish
+   ========================================================================== */
+
+::selection {
+  background: rgba(80, 130, 255, 0.35);
+  color: inherit;
+}
+
+/* Slim, quiet scrollbars */
+[data-theme="dark"] ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+}
+
+[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+/* Soft blue glow behind the orb: the only colour on an otherwise black canvas */
+.welcome-card {
+  position: relative;
+}
+
+.welcome-card::before {
+  content: "";
+  position: absolute;
+  top: -70px;
+  left: 50%;
+  width: min(640px, 100%);
+  height: 400px;
+  transform: translateX(-50%);
+  background: radial-gradient(
+    closest-side,
+    rgba(60, 110, 255, 0.24),
+    rgba(60, 110, 255, 0.07) 55%,
+    transparent 78%
+  );
+  filter: blur(12px);
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* Messages ease in */
+.message-row {
+  animation: msg-in 0.28s ease both;
+}
+
+@keyframes msg-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Header: a hairline instead of a heavy border */
+[data-theme="dark"] .app-header {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.brand-logo svg {
+  filter: drop-shadow(0 0 10px rgba(60, 110, 255, 0.45));
+}
+
+/* Input box: dark glass that glows blue when you type */
+[data-theme="dark"] .composer {
+  background: rgba(12, 12, 13, 0.82);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.02) inset,
+    0 20px 60px rgba(0, 0, 0, 0.8);
+}
+
+[data-theme="dark"] .composer:focus-within {
+  border-color: rgba(120, 165, 255, 0.5);
+  box-shadow:
+    0 0 0 1px rgba(120, 165, 255, 0.18) inset,
+    0 0 40px rgba(60, 110, 255, 0.14),
+    0 20px 60px rgba(0, 0, 0, 0.8);
+}
+
+[data-theme="dark"] .send-btn {
+  box-shadow: 0 0 22px rgba(60, 110, 255, 0.42);
+}
+
+/* Suggestion cards */
+[data-theme="dark"] .chip-btn {
+  background: linear-gradient(180deg, #0f0f10, #0a0a0b);
+}
+
+[data-theme="dark"] .chip-btn:hover {
+  box-shadow:
+    0 0 0 1px var(--accent-line),
+    0 12px 32px rgba(40, 90, 255, 0.14);
+}
+
+.chip-icon {
+  background: radial-gradient(circle at 30% 25%, rgba(110, 163, 255, 0.3), rgba(110, 163, 255, 0.08));
+  box-shadow: inset 0 0 0 1px rgba(110, 163, 255, 0.25);
+}
+
+/* Messages */
+.message-row.user .bubble {
+  box-shadow: 0 8px 26px rgba(30, 70, 200, 0.28);
+}
+
+[data-theme="dark"] .avatar {
+  box-shadow: 0 0 14px rgba(60, 110, 255, 0.35);
+}
+
+[data-theme="dark"] .message-row.user .avatar {
+  box-shadow: none;
 }

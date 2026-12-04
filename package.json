@@ -1,7 +1,7 @@
 {
   "name": "terra-ai",
   "version": "1.0.0",
-  "description": "Terra AI - VTU & college study companion chatbot",
+  "description": "Terra AI - College study companion chatbot",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
