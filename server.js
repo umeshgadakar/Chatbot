@@ -1,274 +1,380 @@
+
 /**
- * Terra AI - Backend Server
- * ------------------------------------------------------------
- * Serves the static frontend from /public and exposes /api/chat.
- * Keeping AI API calls on the server ensures the API key is
- * never exposed in browser source code or network bundles.
- *
- * Supports text questions plus up to 5 attached photos/files per
- * message (PNG, JPG, WEBP, PDF, TXT) which are passed to Gemini.
+ * TERRA AI - BACKEND SERVER
+ * Groq API + Express
  */
 
 require("dotenv").config();
+
 const express = require("express");
 const path = require("path");
 
 const app = express();
+
 const PORT = process.env.PORT || 3000;
 const GROQ_API_KEY = process.env.GROQ_API_KEY;
-const GROQ_MODEL = process.env.GROQ_MODEL || "llama3-70b-8192";
+const GROQ_MODEL =
+  process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
 
-// Files travel as base64 inside the JSON body, so the limit must be larger
-// than the biggest allowed upload (12 MB of files becomes about 16 MB of base64).
+const FRONTEND_ORIGIN = process.env.FRONTEND_ORIGIN || "*";
+
+// --------------------------------------------------
+// MIDDLEWARE
+// --------------------------------------------------
+
+app.use((req, res, next) => {
+  res.header("Access-Control-Allow-Origin", FRONTEND_ORIGIN);
+  res.header(
+    "Access-Control-Allow-Methods",
+    "GET, POST, OPTIONS"
+  );
+  res.header(
+    "Access-Control-Allow-Headers",
+    "Content-Type, Authorization"
+  );
+
+  if (req.method === "OPTIONS") {
+    return res.sendStatus(204);
+  }
+
+  next();
+});
+
 app.use(express.json({ limit: "30mb" }));
 
-// Serve static frontend assets
+// Serve frontend files if a public folder exists
 app.use(express.static(path.join(__dirname, "public")));
 
-/* ------------------------------------------------------------------------
-   Attachment rules (the browser enforces the same limits)
-   ------------------------------------------------------------------------ */
-const ALLOWED_ATTACHMENT_TYPES = new Set([
-  "image/png",
-  "image/jpeg",
-  "image/webp",
-  "application/pdf",
-  "text/plain"
-]);
+// --------------------------------------------------
+// ATTACHMENT CONFIGURATION
+// --------------------------------------------------
+
 const MAX_FILES_PER_MESSAGE = 5;
-const MAX_ATTACHMENT_BASE64_CHARS = 14 * 1024 * 1024; // one file, about 10 MB
-const MAX_TOTAL_BASE64_CHARS = 17 * 1024 * 1024; // all files in one request, about 12 MB
-const MAX_TEXT_FILE_CHARS = 100000; // plain-text files are cut at this length
+const MAX_ATTACHMENT_SIZE = 14 * 1024 * 1024;
+const MAX_TOTAL_SIZE = 17 * 1024 * 1024;
+const MAX_TEXT_LENGTH = 100000;
 
-/**
- * Core system instruction sent with every AI request.
- * Defines Terra AI's general-purpose behaviour and reply style.
- */
-const BASE_SYSTEM_INSTRUCTION = `
-You are Terra AI, a helpful, friendly and honest assistant.
-
-How to answer:
-- Give complete, well-organised answers. When the user asks about a topic or concept, explain what it is, how it works or why it matters, and include the most useful related points, such as key details, a short example, common uses or important background, so they get the full picture without having to ask follow-up questions.
-- Match the depth to the question. A simple factual question gets a direct answer in the first sentence, followed by a few lines of useful context. Questions like "explain", "what is", "how does" or "why" get a thorough, structured answer.
-- Everything you add must be relevant to the topic the user asked about. Do not add unrelated information, do not steer the conversation toward any particular subject, course or university, and do not offer study tips unless the user asks for them.
-- Organise longer answers with a short opening, then clear headings, bullet points or numbered steps. Use tables for comparisons and code blocks for code. Keep short answers as plain sentences.
-- If the user only greets you (for example "hi"), greet them back in one short sentence and ask what they would like to know.
-- Reply in the language the user has selected.
-- If you are not sure about something, or it may have changed recently, say so briefly instead of guessing. Never invent facts.
-- For a person, product, ranking or event that may have changed recently, give the most recent information you have and mention that it may be out of date.
-
-When the user attaches photos or files:
-- Base your answer on what is actually in the attachments and on the question asked about them.
-- If several files are attached, consider them together, and say which file a point comes from when that matters.
-- If the user attaches something without a specific question, describe it and summarise the key points.
-- If part of an image or document is unclear or unreadable, say which part instead of guessing.
-`.trim();
-
-// A message may carry a list of attachments (older clients sent a single one)
 function getAttachmentList(msg) {
-  if (Array.isArray(msg.attachments)) return msg.attachments.filter(Boolean);
-  if (msg.attachment) return [msg.attachment];
+  if (Array.isArray(msg.attachments)) {
+    return msg.attachments.filter(Boolean);
+  }
+
+  if (msg.attachment) {
+    return [msg.attachment];
+  }
+
   return [];
 }
 
-/**
- * Converts one incoming chat message into Gemini "parts".
- * `totals` tracks the combined size of all files in the request.
- * Returns { parts } or { error } when an attachment is not acceptable.
- */
-function buildParts(msg, totals) {
-  const parts = [];
-  const text = msg.text.trim();
-  const list = msg.role === "user" ? getAttachmentList(msg) : [];
+// Convert supported TXT attachments into text
+function buildMessageContent(msg, totals) {
+  const text = typeof msg.text === "string" ? msg.text.trim() : "";
+  const attachments =
+    msg.role === "user" ? getAttachmentList(msg) : [];
 
-  if (list.length > MAX_FILES_PER_MESSAGE) {
-    return { error: `You can attach up to ${MAX_FILES_PER_MESSAGE} files per message.` };
+  if (attachments.length > MAX_FILES_PER_MESSAGE) {
+    return {
+      error: `You can attach up to ${MAX_FILES_PER_MESSAGE} files.`
+    };
   }
 
-  for (let i = 0; i < list.length; i++) {
-    const attachment = list[i];
-    const { mimeType, data } = attachment;
-    const fileName = String(attachment.name || `file ${i + 1}`)
+  const contentParts = [];
+
+  for (let i = 0; i < attachments.length; i++) {
+    const file = attachments[i];
+
+    if (
+      file.mimeType !== "text/plain" ||
+      typeof file.data !== "string" ||
+      !file.data
+    ) {
+      return {
+        error:
+          "This backend currently supports TXT attachments only. Image and PDF processing needs a separate integration."
+      };
+    }
+
+    if (file.data.length > MAX_ATTACHMENT_SIZE) {
+      return {
+        error: "The attached file is too large."
+      };
+    }
+
+    totals.chars += file.data.length;
+
+    if (totals.chars > MAX_TOTAL_SIZE) {
+      return {
+        error: "Total attachment size exceeds the allowed limit."
+      };
+    }
+
+    const fileName = String(file.name || `file-${i + 1}`)
       .replace(/[\r\n]+/g, " ")
       .slice(0, 120);
 
-    if (!ALLOWED_ATTACHMENT_TYPES.has(mimeType) || typeof data !== "string" || data.length === 0) {
-      return { error: "That file type is not supported. Please use PNG, JPG, WEBP, PDF or TXT." };
-    }
-    if (data.length > MAX_ATTACHMENT_BASE64_CHARS) {
-      return { error: `"${fileName}" is too large. Please keep each file under 10 MB.` };
-    }
+    const fileText = Buffer.from(file.data, "base64")
+      .toString("utf8")
+      .slice(0, MAX_TEXT_LENGTH);
 
-    totals.chars += data.length;
-    if (totals.chars > MAX_TOTAL_BASE64_CHARS) {
-      return { error: "The files are too large together. Please keep the total under 12 MB." };
-    }
-
-    if (mimeType === "text/plain") {
-      // Plain text is simpler and more reliable to send as normal text
-      const fileText = Buffer.from(data, "base64").toString("utf8").slice(0, MAX_TEXT_FILE_CHARS);
-      parts.push({ text: `File ${i + 1}, "${fileName}":\n\n${fileText}` });
-    } else {
-      // Images and PDFs are sent as inline data, labelled with their file name
-      parts.push({ text: `File ${i + 1}: "${fileName}"` });
-      parts.push({ inlineData: { mimeType, data } });
-    }
+    contentParts.push(
+      `Attached file: ${fileName}\n\n${fileText}`
+    );
   }
 
-  if (text.length > 0) {
-    parts.push({ text });
-  } else if (list.length > 0) {
-    parts.push({
-      text:
-        list.length > 1
-          ? "Please describe these files and summarise the key points of each."
-          : "Please describe this and summarise the key points."
-    });
+  if (text) {
+    contentParts.push(text);
+  } else if (attachments.length > 0) {
+    contentParts.push(
+      "Please read the attached text file and summarize its important points."
+    );
   }
 
-  return { parts };
+  return {
+    content: contentParts.join("\n\n")
+  };
 }
 
-/**
- * POST /api/chat
- * Expects: {
- *   messages: [{ role: 'user' | 'assistant', text: string,
- *                attachments?: [{ name, mimeType, data(base64) }] }],
- *   language: string
- * }
- * Returns: { reply: string }
- */
+// --------------------------------------------------
+// TERRA AI SYSTEM INSTRUCTIONS
+// --------------------------------------------------
+
+const BASE_SYSTEM_INSTRUCTION = `
+You are Terra AI, a helpful, friendly and honest AI assistant.
+
+HOW TO ANSWER:
+
+- Give complete, well-organized answers.
+- Explain concepts clearly with useful examples.
+- Match the answer length to the user's question.
+- Answer simple questions directly.
+- Use headings, bullet points and numbered steps
+  for longer explanations.
+- Use tables for comparisons.
+- Use code blocks for programming answers.
+- If the user greets you, greet them naturally.
+- Reply in the language selected by the user.
+- Never invent facts.
+- If you are uncertain, explain that clearly.
+- Keep your answers relevant to the question.
+
+WHEN USERS ATTACH FILES:
+
+- Base answers on the provided file content.
+- Consider all provided files together.
+- Explain important points clearly.
+- Never invent information that is not present.
+`.trim();
+
+// --------------------------------------------------
+// GROQ CHAT API
+// --------------------------------------------------
+
 app.post("/api/chat", async (req, res) => {
   try {
+    // Check API key
     if (!GROQ_API_KEY) {
       return res.status(500).json({
-        error:
-          "Server configuration error: GROQ_API_KEY is missing. Please add it to your .env file."
+        error: "GROQ_API_KEY is missing from environment variables."
       });
     }
 
-    const { messages, language = "English" } = req.body || {};
+    const {
+      messages,
+      language = "English"
+    } = req.body || {};
 
-    // Validate incoming message array
+    // Validate messages
     if (!Array.isArray(messages) || messages.length === 0) {
       return res.status(400).json({
-        error: "Please enter a valid message before sending."
+        error: "Please enter a valid message."
       });
     }
 
-    // Sanitize and map conversation history to Gemini's content format
-    // Keep the last 20 messages to stay well within token limits
+    // Keep recent conversation history
     const usableMessages = messages
       .slice(-20)
       .filter(
         (msg) =>
           msg &&
-          typeof msg.text === "string" &&
-          (msg.text.trim().length > 0 || (msg.role === "user" && getAttachmentList(msg).length > 0))
+          ["user", "assistant"].includes(msg.role) &&
+          (
+            (typeof msg.text === "string" &&
+              msg.text.trim().length > 0) ||
+            (msg.role === "user" &&
+              getAttachmentList(msg).length > 0)
+          )
       );
 
     const totals = { chars: 0 };
-    const recentMessages = [];
+    const groqMessages = [];
+
+    // Convert frontend messages into Groq format
     for (const msg of usableMessages) {
-      const { parts, error } = buildParts(msg, totals);
-      if (error) {
-        return res.status(400).json({ error });
+      const result = buildMessageContent(msg, totals);
+
+      if (result.error) {
+        return res.status(400).json({
+          error: result.error
+        });
       }
-      if (parts.length > 0) {
-        recentMessages.push({
-          role: msg.role === "assistant" ? "model" : "user",
-          parts
+
+      if (result.content && result.content.trim()) {
+        groqMessages.push({
+          role: msg.role,
+          content: result.content
         });
       }
     }
 
-    if (recentMessages.length === 0) {
+    if (groqMessages.length === 0) {
       return res.status(400).json({
         error: "Message content cannot be empty."
       });
     }
 
-    // Tell the model today's date so it does not call the current year "the future"
+    // Current date
     const today = new Date().toLocaleDateString("en-US", {
       weekday: "long",
       year: "numeric",
       month: "long",
       day: "numeric"
     });
+
+    // Build system prompt
     const systemPrompt =
       `${BASE_SYSTEM_INSTRUCTION}\n\n` +
-      `Today's date is ${today}. Your own knowledge may end before this date, so never say that today's year is in the future; ` +
-      `for recent news, rankings, prices or "latest" questions, say your information may not include the newest changes.\n\n` +
-      `Selected UI language preference: ${language}.`;
+      `Today's date is ${today}.\n` +
+      `Selected language: ${language}.`;
 
-    const endpoint = `https://api.groq.com/openai/v1/chat/completions`;
+    // Groq API endpoint
+    const endpoint =
+      "https://api.groq.com/openai/v1/chat/completions";
 
+    // Send request to Groq
     const apiResponse = await fetch(endpoint, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${GROQ_API_KEY}` },
+
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${GROQ_API_KEY}`
+      },
+
       body: JSON.stringify({
         model: GROQ_MODEL,
+
         messages: [
-          { role: "system", content: systemPrompt },
-          ...recentMessages.map((msg) => ({
-            role: msg.role,
-            content: msg.parts.map((part) => part.text).join("")
-          }))
+          {
+            role: "system",
+            content: systemPrompt
+          },
+          ...groqMessages
         ],
-        contents: recentMessages,
-        generationConfig: {
-          temperature: 0.6,
-          maxOutputTokens: 8192
-        }
+
+        temperature: 0.6,
+        max_completion_tokens: 4096,
+        stream: false
       })
     });
 
+    // Read Groq response
     const data = await apiResponse.json();
 
+    // Handle API errors
     if (!apiResponse.ok) {
-      const apiMessage = data?.error?.message || "The AI service returned an error.";
-      return res.status(apiResponse.status).json({ error: apiMessage });
-    }
+      console.error("Groq API error:", data);
 
-    const replyText = data?.candidates?.[0]?.content?.parts
-      ?.map((part) => part.text || "")
-      .join("")
-      .trim();
-
-    if (!replyText) {
-      return res.status(502).json({
-        error: "Terra AI received an empty response. Please try asking again."
+      return res.status(apiResponse.status).json({
+        error:
+          data?.error?.message ||
+          "Groq API request failed."
       });
     }
 
-    return res.json({ reply: replyText });
-  } catch (err) {
-    console.error("Chat API error:", err);
+    // Extract AI response
+    const replyText =
+      data?.choices?.[0]?.message?.content?.trim();
+
+    if (!replyText) {
+      return res.status(502).json({
+        error: "Terra AI received an empty response."
+      });
+    }
+
+    // Send response to frontend
+    return res.status(200).json({
+      reply: replyText
+    });
+
+  } catch (error) {
+    console.error("Terra AI server error:", error);
+
     return res.status(500).json({
-      error: "Could not reach the AI service. Please check your internet connection and try again."
+      error:
+        "Something went wrong while connecting to Terra AI. Please try again."
     });
   }
 });
 
-// Fallback route for SPA
-app.get("*", (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "index.html"));
+// --------------------------------------------------
+// HEALTH CHECK
+// --------------------------------------------------
+
+app.get("/health", (req, res) => {
+  res.status(200).json({
+    status: "OK",
+    service: "Terra AI Backend",
+    provider: "Groq",
+    model: GROQ_MODEL
+  });
 });
 
-// Return JSON (not an HTML page) when a request body is too big or malformed,
-// so the chat window can show a clear message.
+// --------------------------------------------------
+// FRONTEND FALLBACK
+// --------------------------------------------------
+
+app.get("*", (req, res) => {
+  res.sendFile(
+    path.join(__dirname, "public", "index.html"),
+    (error) => {
+      if (error) {
+        res.status(404).json({
+          error: "Frontend page not found."
+        });
+      }
+    }
+  );
+});
+
+// --------------------------------------------------
+// ERROR HANDLING
+// --------------------------------------------------
+
 app.use((err, req, res, next) => {
   if (err && err.type === "entity.too.large") {
     return res.status(413).json({
-      error: "The files are too large. Please keep each file under 10 MB and the total under 12 MB."
+      error: "Request is too large."
     });
   }
+
   if (err instanceof SyntaxError && err.status === 400) {
-    return res.status(400).json({ error: "The request could not be read. Please try again." });
+    return res.status(400).json({
+      error: "Invalid JSON request."
+    });
   }
-  return next(err);
+
+  console.error("Server error:", err);
+
+  return res.status(500).json({
+    error: "Internal server error."
+  });
 });
 
+// --------------------------------------------------
+// START SERVER
+// --------------------------------------------------
+
 app.listen(PORT, () => {
-  console.log(`Terra AI server running at http://localhost:${PORT}`);
+  console.log(`Terra AI server running on port ${PORT}`);
+  console.log(`AI Provider: Groq`);
+  console.log(`AI Model: ${GROQ_MODEL}`);
 });
